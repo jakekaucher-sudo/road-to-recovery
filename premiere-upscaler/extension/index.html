@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faithful Upscale</title>
+  <link rel="stylesheet" href="css/panel.css">
+</head>
+<body>
+  <main id="app">
+
+    <!-- Shown only when ffmpeg cannot be found -->
+    <section id="setup" class="card notice" hidden>
+      <h2>One thing to install first</h2>
+      <p>Faithful Upscale uses <strong>ffmpeg</strong>, a free video tool, to read and write your footage. It was not found on this computer.</p>
+      <div id="setup-mac" hidden>
+        <p class="step">Open <strong>Terminal</strong>, paste this line and press Return:</p>
+        <code class="copy" data-copy="brew install ffmpeg">brew install ffmpeg</code>
+        <p class="hint">This needs Homebrew (brew.sh). No Homebrew? Download ffmpeg from ffmpeg.org, then use <em>Locate ffmpeg</em> below.</p>
+      </div>
+      <div id="setup-win" hidden>
+        <p class="step">Open <strong>PowerShell</strong>, paste this line and press Enter:</p>
+        <code class="copy" data-copy="winget install Gyan.FFmpeg">winget install Gyan.FFmpeg</code>
+        <p class="hint">Or download ffmpeg from ffmpeg.org, unzip it, then use <em>Locate ffmpeg</em> below.</p>
+      </div>
+      <div class="row">
+        <button id="setup-retry" class="btn">Check again</button>
+        <button id="setup-locate" class="btn ghost">Locate ffmpeg&hellip;</button>
+      </div>
+      <p id="setup-msg" class="hint" role="status"></p>
+    </section>
+
+    <section id="selection" class="card">
+      <div class="card-head">
+        <h2 id="sel-title">Nothing selected</h2>
+        <button id="refresh" class="icon-btn" title="Check the selection again" aria-label="Check the selection again">&#x21bb;</button>
+      </div>
+      <p id="sel-empty" class="hint">Select one or more clips in the timeline or the Project panel.</p>
+      <ul id="sel-list" class="clip-list"></ul>
+      <p id="sel-note" class="hint" hidden></p>
+    </section>
+
+    <section class="card">
+      <div class="field">
+        <span class="label" id="lbl-size">Upscale to</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="lbl-size" id="target">
+          <button type="button" role="radio" data-value="1440p" aria-checked="false">2K<small>1440p</small></button>
+          <button type="button" role="radio" data-value="4k" aria-checked="true">4K<small>2160p</small></button>
+          <button type="button" role="radio" data-value="2x" aria-checked="false">2&times;<small>double</small></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="detail">Detail recovery</label>
+        <select id="detail"></select>
+        <p id="detail-hint" class="hint"></p>
+      </div>
+
+      <div class="field" id="range-field">
+        <span class="label" id="lbl-range">Process</span>
+        <div class="choices" role="radiogroup" aria-labelledby="lbl-range">
+          <label><input type="radio" name="range" value="used" checked> Only the part used in the timeline</label>
+          <label><input type="radio" name="range" value="whole"> The whole source file</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="after">When finished</label>
+        <select id="after">
+          <option value="place">Add above the original clip</option>
+          <option value="import">Import into the project</option>
+          <option value="file">Just save the file</option>
+        </select>
+        <p id="after-hint" class="hint"></p>
+      </div>
+
+      <details class="more">
+        <summary>File format and location</summary>
+        <div class="field">
+          <label class="label" for="codec">Format</label>
+          <select id="codec"></select>
+        </div>
+        <div class="field">
+          <span class="label">Save in</span>
+          <div class="path-row">
+            <span id="outdir" class="path" title=""></span>
+            <button id="outdir-choose" class="btn ghost small">Choose&hellip;</button>
+            <button id="outdir-reset" class="btn ghost small" hidden>Reset</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">ffmpeg</span>
+          <div class="path-row">
+            <span id="ffmpeg-path" class="path" title=""></span>
+            <button id="ffmpeg-choose" class="btn ghost small">Change&hellip;</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card" id="preview-card">
+      <div class="card-head">
+        <h2>Preview</h2>
+        <button id="preview-btn" class="btn ghost small" disabled>Show preview</button>
+      </div>
+      <p id="preview-hint" class="hint">See one frame before and after, at full size, before you commit.</p>
+      <div id="preview-area" hidden>
+        <div id="compare" class="compare" tabindex="0" role="slider" aria-label="Drag to compare before and after"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <img id="img-after" alt="After: Faithful Upscale">
+          <div id="clip-before" class="clip-before"><img id="img-before" alt="Before: standard resize"></div>
+          <div id="divider" class="divider"><span></span></div>
+          <span class="tag left">Standard</span>
+          <span class="tag right">Faithful</span>
+        </div>
+        <div class="thumb-row">
+          <div id="thumb" class="thumb" title="Click to choose the area to preview">
+            <img id="thumb-img" alt="Whole frame">
+            <div id="thumb-box" class="thumb-box"></div>
+          </div>
+          <p class="hint">Showing actual pixels. Click the small frame to look at a different area.</p>
+        </div>
+      </div>
+      <p id="preview-msg" class="hint" role="status"></p>
+    </section>
+
+    <section class="card action">
+      <button id="go" class="btn primary" disabled>Upscale</button>
+      <button id="cancel" class="btn danger" hidden>Cancel</button>
+      <ul id="jobs" class="job-list"></ul>
+      <p id="status" class="hint" role="status"></p>
+    </section>
+
+    <footer>
+      <p>No AI and no generated detail. Every output pixel is calculated from the pixels around it in your footage.</p>
+    </footer>
+  </main>
+
+  <script src="js/panel.js"></script>
+</body>
+</html>
